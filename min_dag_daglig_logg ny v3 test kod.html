@@ -1,0 +1,2078 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Min Dag" />
+  <meta name="theme-color" content="#F2F2F7" />
+  <title>Min Dag – Daglig Logg</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ios-bg: #F2F2F7;
+      --ios-card: #FFFFFF;
+      --ios-blue: #007AFF;
+      --ios-orange: #FF9500;
+      --ios-green: #34C759;
+      --ios-purple: #AF52DE;
+      --ios-indigo: #5856D6;
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--ios-bg);
+      color: #1C1C1E;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+    .ios-card {
+      background: var(--ios-card);
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+    .btn-press {
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.96);
+      opacity: 0.85;
+    }
+    .tab-bar {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-top: 0.5px solid rgba(60, 60, 67, 0.18);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      transition: opacity 0.2s ease;
+    }
+    .modal-sheet {
+      background: #FFFFFF;
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.14);
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+      max-height: 92vh;
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-sheet.open {
+      transform: translateY(0);
+    }
+    /* Large centered iOS pill input for KLOCKSLAG */
+    .time-pill-input {
+      appearance: none;
+      -webkit-appearance: none;
+      background: #F2F2F7;
+      border: 1px solid #E5E5EA;
+      border-radius: 9999px;
+      padding: 13px 26px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #1C1C1E;
+      text-align: center;
+      width: 100%;
+      max-width: 240px;
+      margin: 0 auto;
+      display: block;
+      outline: none;
+    }
+    .time-pill-input:focus {
+      border-color: var(--ios-blue);
+      background: #FFFFFF;
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .toast {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(28, 28, 30, 0.94);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-100">
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast">Sparat!</div>
+
+  <!-- Main App Container -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- ==================== TAB 1: IDAG ==================== -->
+    <section id="view-today" class="space-y-4">
+      <header class="flex items-end justify-between gap-2 pt-1">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Översikt</div>
+          <h1 id="today-heading" class="text-3xl font-extrabold tracking-tight text-gray-900 leading-tight">Idag</h1>
+        </div>
+        <div class="flex flex-col items-end gap-1">
+          <div class="flex items-center gap-1 bg-white/90 rounded-full px-1.5 py-1 shadow-sm border border-gray-200/70">
+            <button id="prev-day-btn" type="button" aria-label="Föregående dag" class="w-7 h-7 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-100 btn-press text-sm font-bold">‹</button>
+            <span id="current-date-pill" class="text-xs font-bold text-gray-800 px-1.5 whitespace-nowrap">27 dec</span>
+            <button id="next-day-btn" type="button" aria-label="Nästa dag" class="w-7 h-7 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-100 btn-press text-sm font-bold">›</button>
+          </div>
+          <button id="jump-today-btn" type="button" class="hidden text-[11px] font-bold text-blue-600 px-2 py-0.5 rounded-full bg-blue-50 btn-press">Hoppa till idag</button>
+        </div>
+      </header>
+
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="ios-card p-3.5">
+          <div class="flex items-center gap-2 text-xs font-semibold text-gray-500">
+            <span class="w-6 h-6 rounded-full bg-orange-100 flex items-center justify-center text-xs">🍽️</span>
+            <span>Kalorier idag</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span id="sum-kcal" class="text-2xl font-extrabold text-gray-900">0</span>
+            <span class="text-xs font-semibold text-gray-500">kcal</span>
+          </div>
+        </div>
+        <div class="ios-card p-3.5">
+          <div class="flex items-center gap-2 text-xs font-semibold text-gray-500">
+            <span class="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-xs">⚖️</span>
+            <span>Senaste vikt</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span id="sum-weight" class="text-2xl font-extrabold text-gray-900">—</span>
+            <span class="text-xs font-semibold text-gray-500">kg</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Snabblogga -->
+      <div>
+        <div class="flex items-center justify-between px-1 mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Snabblogga</h2>
+          <button id="open-stopwatch-btn" type="button" class="text-xs font-bold text-blue-600 bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-full flex items-center gap-1.5 btn-press">
+            <span>⏱️</span><span>Tidtagarur</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" data-open-modal="food" class="ios-card p-3.5 flex items-center gap-3 text-left btn-press">
+            <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-xl shrink-0">🍽️</div>
+            <div class="min-w-0">
+              <div class="font-bold text-gray-900 text-sm">Mat</div>
+              <div class="text-xs text-gray-500 truncate">Måltid &amp; kcal</div>
+            </div>
+          </button>
+          <button type="button" data-open-modal="weight" class="ios-card p-3.5 flex items-center gap-3 text-left btn-press">
+            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-xl shrink-0">⚖️</div>
+            <div class="min-w-0">
+              <div class="font-bold text-gray-900 text-sm">Vikt</div>
+              <div class="text-xs text-gray-500 truncate">Spara kg</div>
+            </div>
+          </button>
+          <button type="button" data-open-modal="parking" class="ios-card p-3.5 flex items-center gap-3 text-left btn-press">
+            <div class="w-10 h-10 rounded-full bg-sky-100 flex items-center justify-center text-xl shrink-0">🅿️</div>
+            <div class="min-w-0">
+              <div class="font-bold text-gray-900 text-sm">Parkering</div>
+              <div class="text-xs text-gray-500 truncate">Plats &amp; tid</div>
+            </div>
+          </button>
+          <button type="button" data-open-modal="sleep" class="ios-card p-3.5 flex items-center gap-3 text-left btn-press">
+            <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-xl shrink-0">😴</div>
+            <div class="min-w-0">
+              <div class="font-bold text-gray-900 text-sm">Sömn</div>
+              <div class="text-xs text-gray-500 truncate">Tim &amp; min</div>
+            </div>
+          </button>
+          <button type="button" data-open-modal="shower" class="ios-card p-3.5 flex items-center gap-3 text-left btn-press">
+            <div class="w-10 h-10 rounded-full bg-cyan-100 flex items-center justify-center text-xl shrink-0">🚿</div>
+            <div class="min-w-0">
+              <div class="font-bold text-gray-900 text-sm">Dusch</div>
+              <div class="text-xs text-gray-500 truncate">Tid &amp; längd</div>
+            </div>
+          </button>
+          <button type="button" data-open-modal="walk" class="ios-card p-3.5 flex items-center gap-3 text-left btn-press">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-xl shrink-0">🚶</div>
+            <div class="min-w-0">
+              <div class="font-bold text-gray-900 text-sm">Promenad</div>
+              <div class="text-xs text-gray-500 truncate">Tid, längd &amp; plats</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dagens händelser (compact grouped) -->
+      <div>
+        <div class="flex items-center justify-between px-1 mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Dagens händelser</h2>
+          <span id="today-event-count" class="text-[11px] font-semibold text-gray-400"></span>
+        </div>
+        <div id="events-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Betyg av dagen -->
+      <div class="ios-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-gray-900">Betyg av dagen (1–10)</h2>
+          <span id="rating-label-badge" class="text-xs font-bold text-purple-600">Ej satt</span>
+        </div>
+        <div id="rating-buttons" class="grid grid-cols-5 gap-1.5"></div>
+        <div>
+          <label for="daily-reflection" class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Kvällsreflektion</label>
+          <textarea id="daily-reflection" rows="2" placeholder="Hur kändes dagen? Vad gick bra?" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm text-gray-800 outline-none focus:border-blue-500 focus:bg-white resize-none"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: KALENDER ==================== -->
+    <section id="view-calendar" class="hidden space-y-4">
+      <header class="flex items-center justify-between pt-1">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Historik</div>
+          <h1 class="text-3xl font-extrabold tracking-tight text-gray-900">Kalender</h1>
+        </div>
+        <button id="cal-jump-today-btn" type="button" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full btn-press">Idag</button>
+      </header>
+
+      <div class="ios-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <button id="cal-prev-month" type="button" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700 btn-press">‹</button>
+          <h2 id="cal-month-title" class="text-base font-extrabold text-gray-900 capitalize">December 2026</h2>
+          <button id="cal-next-month" type="button" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700 btn-press">›</button>
+        </div>
+        <div class="grid grid-cols-7 text-center text-[11px] font-bold text-gray-400 uppercase">
+          <div>Mån</div><div>Tis</div><div>Ons</div><div>Tor</div><div>Fre</div><div>Lör</div><div>Sön</div>
+        </div>
+        <div id="cal-grid" class="grid grid-cols-7 gap-1"></div>
+      </div>
+
+      <div id="cal-selected-detail" class="ios-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 id="cal-detail-date" class="text-base font-bold text-gray-900"></h3>
+            <p id="cal-detail-summary" class="text-xs text-gray-500 mt-0.5"></p>
+          </div>
+          <button id="cal-open-day-btn" type="button" class="bg-blue-500 text-white text-xs font-bold px-3 py-2 rounded-xl btn-press shrink-0">Öppna dag</button>
+        </div>
+        <div id="cal-detail-events" class="space-y-1.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LIVSMEDEL ==================== -->
+    <section id="view-foods" class="hidden space-y-4">
+      <header class="flex items-end justify-between pt-1">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Databas</div>
+          <h1 class="text-3xl font-extrabold tracking-tight text-gray-900">Livsmedel</h1>
+        </div>
+        <button id="new-food-btn" type="button" class="bg-blue-500 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow-sm btn-press">+ Lägg till</button>
+      </header>
+
+      <input id="food-search" type="search" placeholder="Sök livsmedel, måltid eller rätt..." class="w-full rounded-xl bg-white border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 shadow-sm" />
+
+      <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1">
+        <button type="button" data-food-cat="Alla" class="food-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-gray-900 text-white shrink-0">Alla</button>
+        <button type="button" data-food-cat="Ingrediens" class="food-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-gray-600 border border-gray-200 shrink-0">Ingrediens</button>
+        <button type="button" data-food-cat="Måltid" class="food-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-gray-600 border border-gray-200 shrink-0">Måltid</button>
+        <button type="button" data-food-cat="Rätt" class="food-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-gray-600 border border-gray-200 shrink-0">Rätt</button>
+      </div>
+
+      <div id="foods-list" class="space-y-2"></div>
+    </section>
+
+    <!-- ==================== TAB 4: STATISTIK ==================== -->
+    <section id="view-stats" class="hidden space-y-4">
+      <header class="pt-1">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Översikt &amp; grafer</div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-gray-900">Statistik</h1>
+      </header>
+
+      <!-- Time Range Selector (NO CSV button here) -->
+      <div class="flex bg-gray-200/80 p-1 rounded-xl gap-1">
+        <button type="button" data-range="7" class="stats-range-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-gray-900 shadow-sm">7 dagar</button>
+        <button type="button" data-range="30" class="stats-range-btn flex-1 py-1.5 text-xs font-bold rounded-lg text-gray-600">30 dagar</button>
+        <button type="button" data-range="all" class="stats-range-btn flex-1 py-1.5 text-xs font-bold rounded-lg text-gray-600">Allt</button>
+      </div>
+
+      <!-- 1. Kalorier per dag -->
+      <div class="ios-card p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-gray-900">🍽️ Kalorier per dag</h3>
+            <span id="stat-kcal-avg" class="text-[11px] font-semibold text-blue-600">Snitt: —</span>
+          </div>
+          <div class="flex bg-gray-100 p-0.5 rounded-lg text-[10px] font-bold">
+            <button type="button" data-chart-toggle="kcal:line" class="px-2.5 py-1 rounded-md bg-white text-gray-900 shadow-sm">Linje</button>
+            <button type="button" data-chart-toggle="kcal:bar" class="px-2.5 py-1 rounded-md text-gray-500">Stapel</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-semibold text-gray-600">
+          <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-[#007AFF] inline-block"></span> Intag</span>
+          <span class="flex items-center gap-1"><span class="w-3 h-0.5 border-t-2 border-dashed border-[#FF9500] inline-block"></span> Behålla vikt</span>
+          <span class="flex items-center gap-1"><span class="w-3 h-0.5 border-t-2 border-dashed border-[#34C759] inline-block"></span> Mål</span>
+        </div>
+        <div id="chart-kcal" class="relative w-full"></div>
+      </div>
+
+      <!-- 2. Viktutveckling -->
+      <div class="ios-card p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-gray-900">⚖️ Viktutveckling</h3>
+            <span id="stat-weight-avgchange" class="text-[11px] font-semibold text-blue-600">Genomsnittlig viktförändring: —</span>
+          </div>
+          <div class="flex bg-gray-100 p-0.5 rounded-lg text-[10px] font-bold">
+            <button type="button" data-chart-toggle="weight:line" class="px-2.5 py-1 rounded-md bg-white text-gray-900 shadow-sm">Linje</button>
+            <button type="button" data-chart-toggle="weight:bar" class="px-2.5 py-1 rounded-md text-gray-500">Stapel</button>
+          </div>
+        </div>
+        <div id="chart-weight" class="relative w-full"></div>
+      </div>
+
+      <!-- 3. Dagens betyg -->
+      <div class="ios-card p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-gray-900">⭐ Dagens betyg (1–10)</h3>
+            <span id="stat-rating-avg" class="text-[11px] font-semibold text-purple-600">Snitt: —</span>
+          </div>
+          <div class="flex bg-gray-100 p-0.5 rounded-lg text-[10px] font-bold">
+            <button type="button" data-chart-toggle="rating:line" class="px-2.5 py-1 rounded-md text-gray-500">Linje</button>
+            <button type="button" data-chart-toggle="rating:bar" class="px-2.5 py-1 rounded-md bg-white text-gray-900 shadow-sm">Stapel</button>
+          </div>
+        </div>
+        <div id="chart-rating" class="relative w-full"></div>
+      </div>
+
+      <!-- 4. Sömn -->
+      <div class="ios-card p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-gray-900">😴 Sömn (timmar)</h3>
+            <span id="stat-sleep-avg" class="text-[11px] font-semibold text-indigo-600">Snitt: —</span>
+          </div>
+          <div class="flex bg-gray-100 p-0.5 rounded-lg text-[10px] font-bold">
+            <button type="button" data-chart-toggle="sleep:line" class="px-2.5 py-1 rounded-md text-gray-500">Linje</button>
+            <button type="button" data-chart-toggle="sleep:bar" class="px-2.5 py-1 rounded-md bg-white text-gray-900 shadow-sm">Stapel</button>
+          </div>
+        </div>
+        <div id="chart-sleep" class="relative w-full"></div>
+      </div>
+
+      <!-- 5. Jämför statistik -->
+      <div class="ios-card p-4 space-y-3">
+        <div>
+          <h3 class="text-sm font-bold text-gray-900">🔀 Jämför statistik</h3>
+          <p class="text-[11px] text-gray-500">Välj två mätvärden för att se samband över tid (normaliserad skala).</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="compare-metric-a" class="w-full rounded-xl bg-blue-50 border border-blue-100 text-blue-800 font-bold text-xs px-2.5 py-2 outline-none">
+            <option value="sleep">Sömn (tim)</option>
+            <option value="walk">Promenad (min)</option>
+            <option value="kcal">Kalorier</option>
+            <option value="rating">Betyg (1–10)</option>
+            <option value="weight">Vikt (kg)</option>
+            <option value="shower">Dusch (min)</option>
+          </select>
+          <select id="compare-metric-b" class="w-full rounded-xl bg-purple-50 border border-purple-100 text-purple-800 font-bold text-xs px-2.5 py-2 outline-none">
+            <option value="rating" selected>Betyg (1–10)</option>
+            <option value="sleep">Sömn (tim)</option>
+            <option value="walk">Promenad (min)</option>
+            <option value="kcal">Kalorier</option>
+            <option value="weight">Vikt (kg)</option>
+            <option value="shower">Dusch (min)</option>
+          </select>
+        </div>
+        <div id="chart-compare" class="relative w-full"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: ANTECKNINGAR ==================== -->
+    <section id="view-notes" class="hidden space-y-4">
+      <header class="flex items-end justify-between pt-1">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Fristående</div>
+          <h1 class="text-3xl font-extrabold tracking-tight text-gray-900">Anteckningar</h1>
+        </div>
+        <button id="new-note-btn" type="button" class="bg-blue-500 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow-sm btn-press">+ Ny anteckning</button>
+      </header>
+
+      <input id="notes-search" type="search" placeholder="Sök bland anteckningar..." class="w-full rounded-xl bg-white border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 shadow-sm" />
+
+      <div id="notes-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 6: MER ==================== -->
+    <section id="view-more" class="hidden space-y-4">
+      <header class="pt-1">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Inställningar</div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-gray-900">Mer</h1>
+      </header>
+
+      <!-- Calorie Settings -->
+      <div class="ios-card p-4 space-y-3">
+        <h2 class="text-base font-bold text-gray-900">Kalorimål &amp; underhåll</h2>
+        <p class="text-xs text-gray-500 leading-relaxed">Används i statistikens kalorigraf för att räkna ut linjerna utifrån din historiska vikt varje dag.</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="setting-maint-factor" class="block text-[10px] font-bold text-gray-500 uppercase">Kalorifaktor (behålla vikt)</label>
+            <input id="setting-maint-factor" type="number" step="0.5" min="1" placeholder="30" class="mt-1 w-full rounded-xl bg-gray-50 border border-gray-200 p-2.5 text-sm font-bold outline-none focus:border-blue-500 focus:bg-white" />
+          </div>
+          <div>
+            <label for="setting-deficit" class="block text-[10px] font-bold text-gray-500 uppercase">Kalorimål (minus kcal)</label>
+            <input id="setting-deficit" type="number" step="10" placeholder="500" class="mt-1 w-full rounded-xl bg-gray-50 border border-gray-200 p-2.5 text-sm font-bold outline-none focus:border-blue-500 focus:bg-white" />
+          </div>
+        </div>
+        <div id="settings-kcal-preview" class="bg-gray-50 rounded-xl p-3 text-xs text-gray-700 flex items-center justify-between gap-2"></div>
+      </div>
+
+      <!-- CSV Export -->
+      <div class="ios-card p-4 space-y-3">
+        <h2 class="text-base font-bold text-gray-900">Exportera statistik (Excel / CSV)</h2>
+        <p class="text-xs text-gray-500 leading-relaxed">Ladda ner en CSV-fil med kalorier, dagsbaserade mål, vikt, sömn, promenader, dusch och betyg.</p>
+        <button id="export-csv-btn" type="button" class="w-full bg-emerald-500 text-white font-bold text-sm py-3 rounded-xl shadow-sm btn-press">Exportera CSV ⬇️</button>
+      </div>
+
+      <!-- Backup & Restore -->
+      <div class="ios-card p-4 space-y-3">
+        <h2 class="text-base font-bold text-gray-900">Säkerhetskopia (JSON)</h2>
+        <p class="text-xs text-gray-500 leading-relaxed">All data sparas lokalt på din enhet (inklusive livsmedel och anteckningar). Exportera en JSON-backup då och då till Filer / iCloud Drive.</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="export-json-btn" type="button" class="bg-blue-500 text-white font-bold text-sm py-3 rounded-xl btn-press">Exportera backup</button>
+          <label class="bg-gray-100 text-gray-800 font-bold text-sm py-3 rounded-xl text-center cursor-pointer btn-press">
+            Importera backup
+            <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Danger Zone -->
+      <div class="ios-card p-4 space-y-3">
+        <h2 class="text-base font-bold text-gray-900">Rensa data</h2>
+        <p class="text-xs text-gray-500">Tar bort alla loggar, livsmedel, anteckningar och återställer appen till standard.</p>
+        <button id="clear-data-btn" type="button" class="w-full bg-red-50 text-red-600 font-bold text-sm py-3 rounded-xl border border-red-100 btn-press">Rensa all data</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FLOATING STOPWATCH BAR ==================== -->
+  <div id="stopwatch-bar" class="fixed left-3 right-3 z-30 hidden max-w-lg mx-auto" style="bottom: calc(74px + env(safe-area-inset-bottom));">
+    <div class="bg-gray-900/95 backdrop-blur-md text-white rounded-2xl px-4 py-2.5 shadow-xl flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="text-lg">⏱️</span>
+        <div>
+          <div id="sw-bar-time" class="font-mono text-base font-extrabold tracking-wider">00:00</div>
+          <div class="text-[10px] text-gray-400 font-semibold">Tidtagarur</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="sw-bar-toggle" type="button" class="bg-blue-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl btn-press">Start</button>
+        <button id="sw-bar-reset" type="button" class="bg-gray-700 text-gray-200 text-xs font-bold px-2.5 py-1.5 rounded-xl btn-press">Nollställ</button>
+        <button id="sw-bar-close" type="button" class="text-gray-400 hover:text-white text-sm font-bold px-1.5 py-1 btn-press" title="Dölj">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM TAB BAR (Exact Order) ==================== -->
+  <nav class="tab-bar fixed bottom-0 left-0 right-0 z-40">
+    <div class="max-w-lg mx-auto grid grid-cols-6 pt-1.5 pb-1">
+      <button type="button" data-tab="today" class="tab-btn flex flex-col items-center gap-0.5 py-1 text-blue-600">
+        <span class="text-lg leading-none">🏠</span>
+        <span class="text-[10px] font-bold">Idag</span>
+      </button>
+      <button type="button" data-tab="calendar" class="tab-btn flex flex-col items-center gap-0.5 py-1 text-gray-500">
+        <span class="text-lg leading-none">📅</span>
+        <span class="text-[10px] font-semibold">Kalender</span>
+      </button>
+      <button type="button" data-tab="foods" class="tab-btn flex flex-col items-center gap-0.5 py-1 text-gray-500">
+        <span class="text-lg leading-none">🍎</span>
+        <span class="text-[10px] font-semibold">Livsmedel</span>
+      </button>
+      <button type="button" data-tab="stats" class="tab-btn flex flex-col items-center gap-0.5 py-1 text-gray-500">
+        <span class="text-lg leading-none">📊</span>
+        <span class="text-[10px] font-semibold">Statistik</span>
+      </button>
+      <button type="button" data-tab="notes" class="tab-btn flex flex-col items-center gap-0.5 py-1 text-gray-500">
+        <span class="text-lg leading-none">📝</span>
+        <span class="text-[10px] font-semibold">Anteckn.</span>
+      </button>
+      <button type="button" data-tab="more" class="tab-btn flex flex-col items-center gap-0.5 py-1 text-gray-500">
+        <span class="text-lg leading-none">⚙️</span>
+        <span class="text-[10px] font-semibold">Mer</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== SLIDE-UP MODAL ==================== -->
+  <div id="modal-backdrop" class="modal-backdrop fixed inset-0 z-50 hidden items-end justify-center">
+    <div id="modal-sheet" class="modal-sheet w-full max-w-lg px-5 pt-3">
+      <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div id="modal-icon" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-lg">✨</div>
+          <h3 id="modal-title" class="text-lg font-extrabold text-gray-900">Logga</h3>
+        </div>
+        <button id="modal-close-btn" type="button" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 font-bold flex items-center justify-center btn-press">✕</button>
+      </div>
+      <div id="modal-body" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM CLEAR MODAL ==================== -->
+  <div id="confirm-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 max-w-xs w-full shadow-2xl space-y-4 text-center">
+      <div class="text-3xl">⚠️</div>
+      <h3 class="text-base font-extrabold text-gray-900">Rensa all data?</h3>
+      <p class="text-xs text-gray-500">Detta tar bort alla dina loggar, livsmedel och anteckningar från enheten. Det går inte att ångra.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="confirm-clear-no" type="button" class="bg-gray-100 text-gray-800 font-bold text-sm py-2.5 rounded-xl btn-press">Avbryt</button>
+        <button id="confirm-clear-yes" type="button" class="bg-red-500 text-white font-bold text-sm py-2.5 rounded-xl btn-press">Rensa allt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA & STATE
+    // =========================================================================
+    const STORAGE_KEY = 'min_dag_app_state_v2';
+
+    const DEFAULT_FOODS = [
+      { id: 'f1', name: 'Ägg', kcal: 80, category: 'Ingrediens' },
+      { id: 'f2', name: 'Brödskiva', kcal: 100, category: 'Ingrediens' },
+      { id: 'f3', name: 'Banan', kcal: 105, category: 'Ingrediens' },
+      { id: 'f4', name: 'Havregrynsgröt', kcal: 220, category: 'Måltid' }
+    ];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {},
+            foods: Array.isArray(parsed.foods) ? parsed.foods : DEFAULT_FOODS.map(f => ({ ...f })),
+            notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+            settings: {
+              maintFactor: Number(parsed.settings?.maintFactor) > 0 ? Number(parsed.settings.maintFactor) : 30,
+              deficit: typeof parsed.settings?.deficit === 'number' ? parsed.settings.deficit : 500
+            }
+          };
+        }
+      } catch (err) {
+        console.error('Fel vid läsning av localStorage:', err);
+      }
+      return {
+        days: {},
+        foods: DEFAULT_FOODS.map(f => ({ ...f })),
+        notes: [],
+        settings: { maintFactor: 30, deficit: 500 }
+      };
+    }
+
+    let state = loadState();
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Fel vid sparning:', err);
+        showToast('Kunde inte spara lokalt');
+      }
+    }
+
+    // =========================================================================
+    // DATE & TIME HELPERS
+    // =========================================================================
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function getNowTimeStr() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    function addMinutesToNow(mins) {
+      const d = new Date(Date.now() + mins * 60000);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    let activeTab = 'today';
+    let selectedDate = getTodayStr();
+    let calViewYear = new Date().getFullYear();
+    let calViewMonth = new Date().getMonth();
+    let calSelectedDate = getTodayStr();
+    let statsRange = '7';
+    let chartTypes = { kcal: 'line', weight: 'line', rating: 'bar', sleep: 'bar' };
+    let foodFilterCat = 'Alla';
+    let expandedGroups = {};
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function getDay(dateStr) {
+      if (!state.days[dateStr]) {
+        state.days[dateStr] = { events: [], rating: null, reflection: '' };
+      }
+      if (!Array.isArray(state.days[dateStr].events)) state.days[dateStr].events = [];
+      return state.days[dateStr];
+    }
+
+    function formatDateShortSv(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const days = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
+      const months = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+      return `${days[dt.getDay()]} ${d} ${months[m - 1]}`;
+    }
+
+    function formatDateFullSv(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const months = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
+      return `${d} ${months[m - 1]} ${y}`;
+    }
+
+    function formatSleepDuration(hours) {
+      if (hours === null || hours === undefined || isNaN(hours)) return '—';
+      const totalMins = Math.round(Number(hours) * 60);
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return m > 0 ? `${h}h ${m}m` : `${h}h`;
+    }
+
+    function getLatestLoggedWeight(upToDateStr = null) {
+      const dates = Object.keys(state.days).sort();
+      let latest = null;
+      for (const d of dates) {
+        if (upToDateStr && d > upToDateStr) break;
+        const dayEvents = state.days[d]?.events || [];
+        for (let i = dayEvents.length - 1; i >= 0; i--) {
+          const ev = dayEvents[i];
+          if (ev.type === 'weight' && !isNaN(Number(ev.weight))) {
+            latest = Number(ev.weight);
+          }
+        }
+      }
+      return latest;
+    }
+
+    function getWeightForDateHistorical(dateStr) {
+      const day = state.days[dateStr];
+      if (day && Array.isArray(day.events)) {
+        for (const ev of day.events) {
+          if (ev.type === 'weight' && !isNaN(Number(ev.weight))) {
+            return Number(ev.weight);
+          }
+        }
+      }
+      return getLatestLoggedWeight(dateStr);
+    }
+
+    function getCalorieTargets(weight) {
+      if (weight === null || isNaN(weight)) return { maintenance: null, target: null };
+      const factor = Number(state.settings?.maintFactor) || 30;
+      const deficit = Number(state.settings?.deficit) || 0;
+      const maintenance = Math.round(weight * factor);
+      const target = Math.max(0, Math.round(maintenance - deficit));
+      return { maintenance, target };
+    }
+
+    function getDayTotals(dateStr) {
+      const day = state.days[dateStr];
+      if (!day) return { kcal: 0, weight: null, sleep: null, walk: 0, shower: 0, rating: null, count: 0 };
+      let kcal = 0, weight = null, sleep = 0, hasSleep = false, walk = 0, shower = 0;
+      for (const ev of day.events || []) {
+        if (ev.type === 'food') kcal += Number(ev.kcal || 0);
+        if (ev.type === 'weight') weight = Number(ev.weight);
+        if (ev.type === 'sleep') { sleep += Number(ev.hours || 0); hasSleep = true; }
+        if (ev.type === 'walk') walk += Number(ev.duration || 0);
+        if (ev.type === 'shower') shower += Number(ev.duration || 0);
+      }
+      return {
+        kcal,
+        weight,
+        sleep: hasSleep ? Math.round(sleep * 100) / 100 : null,
+        walk,
+        shower,
+        rating: day.rating || null,
+        count: (day.events || []).length
+      };
+    }
+
+    function safeEvalMath(expr) {
+      const cleaned = String(expr || '').replace(/,/g, '.').replace(/[^0-9+\-*/().\s]/g, '').trim();
+      if (!cleaned) return null;
+      try {
+        const res = Function(`"use strict"; return (${cleaned});`)();
+        if (typeof res === 'number' && isFinite(res)) return Math.round(res);
+      } catch {
+        return null;
+      }
+      return null;
+    }
+
+    function smartMatchFoods(text) {
+      const q = String(text || '').toLowerCase().trim();
+      if (!q || !state.foods.length) return 0;
+      const segments = q.split(/[+,;\n]|(?:\boch\b)/i).map(s => s.trim()).filter(Boolean);
+      let total = 0;
+      for (const seg of segments) {
+        const numMatch = seg.match(/^(\d+(?:[.,]\d+)?)\s*(?:st|x|skivor|skiva|bitar|bit|port)?\s+(.+)$/i);
+        const qty = numMatch ? parseFloat(numMatch[1].replace(',', '.')) : 1;
+        const term = (numMatch ? numMatch[2] : seg).trim();
+        let best = null;
+        for (const f of state.foods) {
+          const fname = f.name.toLowerCase();
+          if (fname === term || term.includes(fname) || fname.includes(term)) {
+            if (!best || fname.length > best.name.length) best = f;
+          }
+        }
+        if (best) total += qty * Number(best.kcal || 0);
+      }
+      return Math.round(total);
+    }
+
+    // =========================================================================
+    // STOPWATCH
+    // =========================================================================
+    let swRunning = false;
+    let swStartMs = 0;
+    let swAccumMs = 0;
+    let swInterval = null;
+
+    function getSwElapsedMs() {
+      return swAccumMs + (swRunning ? (Date.now() - swStartMs) : 0);
+    }
+    function formatSwMs(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+    function updateStopwatchUi() {
+      const txt = formatSwMs(getSwElapsedMs());
+      const barTime = document.getElementById('sw-bar-time');
+      const barBtn = document.getElementById('sw-bar-toggle');
+      if (barTime) barTime.textContent = txt;
+      if (barBtn) barBtn.textContent = swRunning ? 'Pausa' : 'Start';
+      const modalTime = document.getElementById('sw-modal-time');
+      const modalBtn = document.getElementById('sw-modal-toggle');
+      if (modalTime) modalTime.textContent = txt;
+      if (modalBtn) modalBtn.textContent = swRunning ? 'Pausa' : 'Start';
+    }
+    function swToggle() {
+      if (swRunning) {
+        swAccumMs += Date.now() - swStartMs;
+        swRunning = false;
+        clearInterval(swInterval);
+        swInterval = null;
+      } else {
+        swStartMs = Date.now();
+        swRunning = true;
+        document.getElementById('stopwatch-bar').classList.remove('hidden');
+        swInterval = setInterval(updateStopwatchUi, 250);
+      }
+      updateStopwatchUi();
+    }
+    function swReset() {
+      swRunning = false;
+      swAccumMs = 0;
+      swStartMs = 0;
+      clearInterval(swInterval);
+      swInterval = null;
+      updateStopwatchUi();
+    }
+
+    document.getElementById('open-stopwatch-btn').addEventListener('click', () => {
+      document.getElementById('stopwatch-bar').classList.remove('hidden');
+      updateStopwatchUi();
+    });
+    document.getElementById('sw-bar-toggle').addEventListener('click', swToggle);
+    document.getElementById('sw-bar-reset').addEventListener('click', swReset);
+    document.getElementById('sw-bar-close').addEventListener('click', () => {
+      document.getElementById('stopwatch-bar').classList.add('hidden');
+    });
+
+    // =========================================================================
+    // NAVIGATION
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      ['today', 'calendar', 'foods', 'stats', 'notes', 'more'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('text-blue-600', isActive);
+        btn.classList.toggle('text-gray-500', !isActive);
+        const lbl = btn.querySelector('span:last-child');
+        if (lbl) lbl.className = `text-[10px] ${isActive ? 'font-bold' : 'font-semibold'}`;
+      });
+      if (tab === 'today') renderToday();
+      if (tab === 'calendar') renderCalendar();
+      if (tab === 'foods') renderFoods();
+      if (tab === 'stats') renderStats();
+      if (tab === 'notes') renderNotes();
+      if (tab === 'more') renderSettings();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // =========================================================================
+    // TODAY VIEW
+    // =========================================================================
+    function shiftSelectedDate(deltaDays) {
+      const [y, m, d] = selectedDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      selectedDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      renderToday();
+    }
+
+    document.getElementById('prev-day-btn').addEventListener('click', () => shiftSelectedDate(-1));
+    document.getElementById('next-day-btn').addEventListener('click', () => shiftSelectedDate(1));
+    document.getElementById('jump-today-btn').addEventListener('click', () => {
+      selectedDate = getTodayStr();
+      renderToday();
+    });
+
+    function addEvent(ev) {
+      const day = getDay(selectedDate);
+      day.events.unshift({ id: uid('ev'), ...ev });
+      saveState();
+      renderToday();
+    }
+
+    window.deleteEvent = function(id) {
+      const day = getDay(selectedDate);
+      day.events = day.events.filter(e => e.id !== id);
+      saveState();
+      renderToday();
+      if (activeTab === 'calendar') renderCalendar();
+      showToast('Borttagen');
+    };
+
+    window.toggleEventGroup = function(type) {
+      expandedGroups[type] = !expandedGroups[type];
+      renderToday();
+    };
+
+    function renderSingleEventCard(ev) {
+      let icon = '📝', bg = 'bg-gray-100', title = '', meta = '';
+      if (ev.type === 'food') { icon = '🍽️'; bg = 'bg-orange-100'; title = ev.title || 'Måltid'; meta = `${ev.kcal} kcal`; }
+      if (ev.type === 'weight') { icon = '⚖️'; bg = 'bg-blue-100'; title = 'Vikt'; meta = `${ev.weight} kg`; }
+      if (ev.type === 'parking') { icon = '🅿️'; bg = 'bg-sky-100'; title = ev.place || 'Parkering'; meta = 'Parkerad'; }
+      if (ev.type === 'sleep') { icon = '😴'; bg = 'bg-indigo-100'; title = 'Sömn'; meta = `${formatSleepDuration(ev.hours)}${ev.note ? ' · ' + ev.note : ''}`; }
+      if (ev.type === 'shower') { icon = '🚿'; bg = 'bg-cyan-100'; title = 'Dusch'; meta = `${ev.duration} min`; }
+      if (ev.type === 'walk') { icon = '🚶'; bg = 'bg-emerald-100'; title = ev.place ? `Promenad · ${ev.place}` : 'Promenad'; meta = `${ev.duration} min`; }
+      return `
+        <div class="ios-card p-3 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full ${bg} flex items-center justify-center text-base shrink-0">${icon}</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-bold text-gray-900 truncate">${escapeHtml(title)}</div>
+            <div class="text-xs text-gray-500 truncate">${escapeHtml(meta)}${ev.time ? ' · ' + ev.time : ''}</div>
+          </div>
+          <button type="button" onclick="deleteEvent('${ev.id}')" class="text-xs font-semibold text-red-500 px-2 py-1 rounded-lg hover:bg-red-50 btn-press shrink-0">Ta bort</button>
+        </div>`;
+    }
+
+    function renderToday() {
+      const isToday = selectedDate === getTodayStr();
+      document.getElementById('today-heading').textContent = isToday ? 'Idag' : formatDateShortSv(selectedDate);
+      document.getElementById('current-date-pill').textContent = formatDateShortSv(selectedDate);
+      document.getElementById('jump-today-btn').classList.toggle('hidden', isToday);
+
+      const totals = getDayTotals(selectedDate);
+      const latestW = getLatestLoggedWeight(selectedDate);
+      document.getElementById('sum-kcal').textContent = totals.kcal.toLocaleString('sv-SE');
+      document.getElementById('sum-weight').textContent = latestW !== null ? latestW : '—';
+
+      const day = getDay(selectedDate);
+      document.getElementById('today-event-count').textContent = day.events.length ? `${day.events.length} st` : '';
+
+      const listEl = document.getElementById('events-list');
+      if (day.events.length === 0) {
+        listEl.innerHTML = `
+          <div class="ios-card p-6 text-center space-y-1">
+            <div class="text-2xl">✨</div>
+            <div class="text-sm font-bold text-gray-800">Inga händelser loggade</div>
+            <div class="text-xs text-gray-500">Tryck på en snabbknapp ovan för att börja.</div>
+          </div>`;
+      } else {
+        const grouped = {};
+        const order = ['food', 'walk', 'shower', 'sleep', 'weight', 'parking'];
+        for (const ev of day.events) {
+          if (!grouped[ev.type]) grouped[ev.type] = [];
+          grouped[ev.type].push(ev);
+        }
+        const metaMap = {
+          food: { icon: '🍽️', bg: 'bg-orange-100', name: 'Måltider' },
+          walk: { icon: '🚶', bg: 'bg-emerald-100', name: 'Promenader' },
+          shower: { icon: '🚿', bg: 'bg-cyan-100', name: 'Duschar' },
+          sleep: { icon: '😴', bg: 'bg-indigo-100', name: 'Sömn' },
+          weight: { icon: '⚖️', bg: 'bg-blue-100', name: 'Vikt' },
+          parking: { icon: '🅿️', bg: 'bg-sky-100', name: 'Parkeringar' }
+        };
+        const parts = [];
+        const allTypes = [...order, ...Object.keys(grouped).filter(t => !order.includes(t))];
+
+        for (const type of allTypes) {
+          const items = grouped[type];
+          if (!items || items.length === 0) continue;
+          const shouldGroup = type === 'food' || items.length > 1;
+          if (!shouldGroup) {
+            parts.push(renderSingleEventCard(items[0]));
+            continue;
+          }
+          const isOpen = !!expandedGroups[type];
+          const info = metaMap[type] || { icon: '📝', bg: 'bg-gray-100', name: type };
+          let summary = '';
+          if (type === 'food') summary = `${items.reduce((a, b) => a + Number(b.kcal || 0), 0).toLocaleString('sv-SE')} kcal`;
+          if (type === 'walk' || type === 'shower') summary = `${items.reduce((a, b) => a + Number(b.duration || 0), 0)} min`;
+          if (type === 'sleep') summary = formatSleepDuration(items.reduce((a, b) => a + Number(b.hours || 0), 0));
+          if (type === 'weight') summary = `${items[0].weight} kg`;
+
+          parts.push(`
+            <div class="ios-card overflow-hidden">
+              <button type="button" onclick="toggleEventGroup('${type}')" class="w-full p-3 flex items-center gap-3 text-left btn-press">
+                <div class="w-9 h-9 rounded-full ${info.bg} flex items-center justify-center text-base shrink-0">${info.icon}</div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-sm font-bold text-gray-900 truncate">${info.name} (${items.length} st)${summary ? ' • ' + summary : ''}</div>
+                  <div class="text-[11px] text-gray-400 font-medium">${isOpen ? 'Tryck för att fälla ihop' : 'Tryck för att expandera'}</div>
+                </div>
+                <span class="text-gray-400 font-bold text-sm transition-transform ${isOpen ? 'rotate-180' : ''}">▾</span>
+              </button>
+              ${isOpen ? `
+                <div class="border-t border-gray-100 divide-y divide-gray-100 bg-gray-50/60">
+                  ${items.map(ev => {
+                    let subTitle = ev.title || info.name;
+                    let subMeta = '';
+                    if (ev.type === 'food') subMeta = `${ev.kcal} kcal`;
+                    if (ev.type === 'walk') { subTitle = ev.place || 'Promenad'; subMeta = `${ev.duration} min`; }
+                    if (ev.type === 'shower') { subTitle = 'Dusch'; subMeta = `${ev.duration} min`; }
+                    if (ev.type === 'sleep') { subTitle = ev.note || 'Sömn'; subMeta = formatSleepDuration(ev.hours); }
+                    if (ev.type === 'weight') { subTitle = 'Vikt'; subMeta = `${ev.weight} kg`; }
+                    if (ev.type === 'parking') { subTitle = ev.place || 'Parkering'; subMeta = 'Parkerad'; }
+                    return `
+                      <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="text-xs font-bold text-gray-800 truncate">${escapeHtml(subTitle)}</div>
+                          <div class="text-[11px] text-gray-500">${escapeHtml(subMeta)}${ev.time ? ' · ' + ev.time : ''}</div>
+                        </div>
+                        <button type="button" onclick="deleteEvent('${ev.id}')" class="text-[11px] font-semibold text-red-500 px-2 py-1 rounded-lg hover:bg-red-50 btn-press shrink-0">Ta bort</button>
+                      </div>`;
+                  }).join('')}
+                </div>` : ''}
+            </div>`);
+        }
+        listEl.innerHTML = parts.join('');
+      }
+
+      // Rating 1–10
+      const ratingWrap = document.getElementById('rating-buttons');
+      ratingWrap.innerHTML = Array.from({ length: 10 }, (_, i) => i + 1).map(n => {
+        const active = day.rating === n;
+        return `<button type="button" onclick="setRating(${n})" class="py-2 rounded-xl text-xs font-bold btn-press ${active ? 'bg-purple-600 text-white shadow-sm' : 'bg-gray-100 text-gray-700'}">${n}</button>`;
+      }).join('');
+      document.getElementById('rating-label-badge').textContent = day.rating ? `${day.rating} / 10` : 'Ej satt';
+
+      const reflEl = document.getElementById('daily-reflection');
+      if (document.activeElement !== reflEl) {
+        reflEl.value = day.reflection || '';
+      }
+    }
+
+    window.setRating = function(n) {
+      const day = getDay(selectedDate);
+      day.rating = day.rating === n ? null : n;
+      saveState();
+      renderToday();
+    };
+
+    document.getElementById('daily-reflection').addEventListener('input', (e) => {
+      const day = getDay(selectedDate);
+      day.reflection = e.target.value;
+      saveState();
+    });
+
+    // =========================================================================
+    // MODALS (NO date input inside; KLOCKSLAG centered pill at very bottom)
+    // =========================================================================
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalSheet = document.getElementById('modal-sheet');
+    const modalTitle = document.getElementById('modal-title');
+    const modalIcon = document.getElementById('modal-icon');
+    const modalBody = document.getElementById('modal-body');
+
+    function openModalShell(title, icon, iconBg) {
+      modalTitle.textContent = title;
+      modalIcon.textContent = icon;
+      modalIcon.className = `w-9 h-9 rounded-full ${iconBg} flex items-center justify-center text-lg`;
+      modalBackdrop.classList.remove('hidden');
+      modalBackdrop.classList.add('flex');
+      requestAnimationFrame(() => modalSheet.classList.add('open'));
+    }
+
+    function closeModal() {
+      modalSheet.classList.remove('open');
+      setTimeout(() => {
+        modalBackdrop.classList.add('hidden');
+        modalBackdrop.classList.remove('flex');
+      }, 220);
+    }
+
+    document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    function timeFieldBottomHtml(defaultTime = null) {
+      const t = defaultTime || getNowTimeStr();
+      return `
+        <div class="pt-1 text-center">
+          <label for="log-time-input" class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Klockslag</label>
+          <input id="log-time-input" type="time" value="${t}" class="time-pill-input" />
+        </div>`;
+    }
+
+    document.querySelectorAll('[data-open-modal]').forEach(btn => {
+      btn.addEventListener('click', () => openLogModal(btn.dataset.openModal));
+    });
+
+    function openLogModal(type) {
+      if (type === 'food') {
+        openModalShell('Logga mat', '🍽️', 'bg-orange-100');
+        modalBody.innerHTML = `
+          <div>
+            <label for="food-title-input" class="block text-xs font-bold text-gray-500 uppercase mb-1">Vad har du ätit?</label>
+            <input id="food-title-input" type="text" placeholder="t.ex. 2 ägg + 1 bröd" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm outline-none focus:border-blue-500 focus:bg-white" />
+            <div id="food-smart-match" class="mt-2 hidden"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="food-kcal-input" class="block text-xs font-bold text-gray-500 uppercase">Kalorier (miniräknare)</label>
+              <span id="food-math-preview" class="text-xs font-bold text-blue-600"></span>
+            </div>
+            <input id="food-kcal-input" type="text" inputmode="text" placeholder="t.ex. 70+100+50" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-base font-bold outline-none focus:border-blue-500 focus:bg-white" />
+          </div>
+          <div>
+            <div class="text-[10px] font-bold text-gray-400 uppercase mb-1.5">Snabbval</div>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${[100, 200, 300, 400, 500].map(v => `<button type="button" data-kcal-set="${v}" class="py-2 rounded-xl bg-orange-50 text-orange-700 font-bold text-xs btn-press">${v}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold text-gray-400 uppercase mb-1.5">Justera</div>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${[-100, -10, 10, 100].map(d => `<button type="button" data-kcal-add="${d}" class="py-2 rounded-xl bg-gray-100 text-gray-800 font-bold text-xs btn-press">${d > 0 ? '+' + d : d}</button>`).join('')}
+            </div>
+          </div>
+          ${timeFieldBottomHtml()}
+          <button id="save-food-btn" type="button" class="w-full bg-blue-500 text-white font-bold py-3.5 rounded-2xl text-sm btn-press">Spara</button>`;
+
+        const titleInput = document.getElementById('food-title-input');
+        const kcalInput = document.getElementById('food-kcal-input');
+        const matchWrap = document.getElementById('food-smart-match');
+        const mathPreview = document.getElementById('food-math-preview');
+
+        function updateMath() {
+          const val = safeEvalMath(kcalInput.value);
+          mathPreview.textContent = (val !== null && /[+\-*/]/.test(kcalInput.value)) ? `= ${val} kcal` : '';
+        }
+        kcalInput.addEventListener('input', updateMath);
+
+        titleInput.addEventListener('input', () => {
+          const matched = smartMatchFoods(titleInput.value);
+          if (matched > 0) {
+            matchWrap.classList.remove('hidden');
+            matchWrap.innerHTML = `<button type="button" id="use-matched-kcal-btn" class="bg-blue-500 text-white text-xs font-bold px-3.5 py-1.5 rounded-full btn-press">Använd ${matched} kcal</button>`;
+            document.getElementById('use-matched-kcal-btn').addEventListener('click', () => {
+              kcalInput.value = String(matched);
+              updateMath();
+            });
+          } else {
+            matchWrap.classList.add('hidden');
+          }
+        });
+
+        modalBody.querySelectorAll('[data-kcal-set]').forEach(b => {
+          b.addEventListener('click', () => { kcalInput.value = b.dataset.kcalSet; updateMath(); });
+        });
+        modalBody.querySelectorAll('[data-kcal-add]').forEach(b => {
+          b.addEventListener('click', () => {
+            const cur = safeEvalMath(kcalInput.value) || 0;
+            const next = Math.max(0, cur + Number(b.dataset.kcalAdd));
+            kcalInput.value = String(next);
+            updateMath();
+          });
+        });
+
+        document.getElementById('save-food-btn').addEventListener('click', () => {
+          const kcal = safeEvalMath(kcalInput.value);
+          if (!kcal || kcal <= 0) { showToast('Ange kalorier'); return; }
+          const time = document.getElementById('log-time-input').value || getNowTimeStr();
+          addEvent({ type: 'food', title: titleInput.value.trim() || 'Måltid', kcal, time });
+          closeModal();
+          showToast(`Mat sparad (${kcal} kcal)`);
+        });
+      }
+
+      if (type === 'weight') {
+        openModalShell('Logga vikt', '⚖️', 'bg-blue-100');
+        const latestW = getLatestLoggedWeight(selectedDate);
+        modalBody.innerHTML = `
+          <div>
+            <label for="weight-input" class="block text-xs font-bold text-gray-500 uppercase mb-1">Vikt (kg)</label>
+            <input id="weight-input" type="number" step="0.1" inputmode="decimal" value="${latestW ?? ''}" placeholder="t.ex. 78.5" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-lg font-bold outline-none focus:border-blue-500 focus:bg-white" />
+          </div>
+          ${timeFieldBottomHtml()}
+          <button id="save-weight-btn" type="button" class="w-full bg-blue-500 text-white font-bold py-3.5 rounded-2xl text-sm btn-press">Spara</button>`;
+
+        document.getElementById('save-weight-btn').addEventListener('click', () => {
+          const w = parseFloat(String(document.getElementById('weight-input').value).replace(',', '.'));
+          if (isNaN(w) || w <= 0) { showToast('Ange giltig vikt'); return; }
+          const time = document.getElementById('log-time-input').value || getNowTimeStr();
+          addEvent({ type: 'weight', weight: Math.round(w * 10) / 10, time });
+          closeModal();
+          showToast(`Vikt sparad (${w} kg)`);
+        });
+      }
+
+      if (type === 'parking') {
+        openModalShell('Logga parkering', '🅿️', 'bg-sky-100');
+        modalBody.innerHTML = `
+          <div>
+            <label for="parking-place-input" class="block text-xs font-bold text-gray-500 uppercase mb-1">Plats (valfritt)</label>
+            <input id="parking-place-input" type="text" placeholder="t.ex. Plan 2, ruta 14..." class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm outline-none focus:border-blue-500 focus:bg-white" />
+          </div>
+          <div>
+            <div class="text-[10px] font-bold text-gray-400 uppercase mb-1.5">Snabbval för tid</div>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${[
+                { lbl: 'Nu', m: 0 },
+                { lbl: '+15 min', m: 15 },
+                { lbl: '+30 min', m: 30 },
+                { lbl: '+1 tim', m: 60 },
+                { lbl: '+2 tim', m: 120 }
+              ].map(o => `<button type="button" data-park-min="${o.m}" class="py-2 rounded-xl bg-sky-50 text-sky-700 font-bold text-[10px] btn-press">${o.lbl}</button>`).join('')}
+            </div>
+          </div>
+          ${timeFieldBottomHtml()}
+          <button id="save-parking-btn" type="button" class="w-full bg-blue-500 text-white font-bold py-3.5 rounded-2xl text-sm btn-press">Spara</button>`;
+
+        modalBody.querySelectorAll('[data-park-min]').forEach(b => {
+          b.addEventListener('click', () => {
+            document.getElementById('log-time-input').value = addMinutesToNow(Number(b.dataset.parkMin));
+          });
+        });
+        document.getElementById('save-parking-btn').addEventListener('click', () => {
+          const place = document.getElementById('parking-place-input').value.trim();
+          const time = document.getElementById('log-time-input').value || getNowTimeStr();
+          addEvent({ type: 'parking', place, time });
+          closeModal();
+          showToast('Parkering sparad!');
+        });
+      }
+
+      if (type === 'sleep') {
+        openModalShell('Logga sömn', '😴', 'bg-indigo-100');
+        modalBody.innerHTML = `
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="sleep-h-input" class="block text-xs font-bold text-gray-500 uppercase mb-1">Timmar</label>
+              <input id="sleep-h-input" type="number" min="0" max="24" inputmode="numeric" value="7" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-lg font-bold outline-none focus:border-blue-500 focus:bg-white" />
+            </div>
+            <div>
+              <label for="sleep-m-input" class="block text-xs font-bold text-gray-500 uppercase mb-1">Minuter</label>
+              <input id="sleep-m-input" type="number" min="0" max="59" inputmode="numeric" value="30" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-lg font-bold outline-none focus:border-blue-500 focus:bg-white" />
+            </div>
+          </div>
+          <div>
+            <label for="sleep-note-input" class="block text-xs font-bold text-gray-500 uppercase mb-1">Kommentar (valfritt)</label>
+            <input id="sleep-note-input" type="text" placeholder="t.ex. Vaknade utvilad" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm outline-none focus:border-blue-500 focus:bg-white" />
+          </div>
+          ${timeFieldBottomHtml()}
+          <button id="save-sleep-btn" type="button" class="w-full bg-blue-500 text-white font-bold py-3.5 rounded-2xl text-sm btn-press">Spara</button>`;
+
+        document.getElementById('save-sleep-btn').addEventListener('click', () => {
+          const h = Math.max(0, parseInt(document.getElementById('sleep-h-input').value || '0', 10));
+          const m = Math.max(0, parseInt(document.getElementById('sleep-m-input').value || '0', 10));
+          const hours = Math.round((h + m / 60) * 100) / 100;
+          if (hours <= 0) { showToast('Ange sovtid'); return; }
+          const note = document.getElementById('sleep-note-input').value.trim();
+          const time = document.getElementById('log-time-input').value || getNowTimeStr();
+          addEvent({ type: 'sleep', hours, note, time });
+          closeModal();
+          showToast('Sömn sparad!');
+        });
+      }
+
+      if (type === 'shower' || type === 'walk') {
+        const isWalk = type === 'walk';
+        openModalShell(isWalk ? 'Logga promenad' : 'Logga dusch', isWalk ? '🚶' : '🚿', isWalk ? 'bg-emerald-100' : 'bg-cyan-100');
+        modalBody.innerHTML = `
+          <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[10px] font-bold text-gray-400 uppercase">Tidtagarur</div>
+              <div id="sw-modal-time" class="font-mono text-xl font-extrabold text-gray-900">${formatSwMs(getSwElapsedMs())}</div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="sw-modal-toggle" type="button" class="bg-gray-900 text-white text-xs font-bold py-2 rounded-xl btn-press">${swRunning ? 'Pausa' : 'Start'}</button>
+              <button id="sw-modal-reset" type="button" class="bg-gray-200 text-gray-800 text-xs font-bold py-2 rounded-xl btn-press">Nollställ</button>
+              <button id="sw-modal-use" type="button" class="bg-blue-500 text-white text-xs font-bold py-2 rounded-xl btn-press">Använd tid</button>
+            </div>
+          </div>
+          <div>
+            <label for="act-dur-input" class="block text-xs font-bold text-gray-500 uppercase mb-1">Hur länge? (minuter)</label>
+            <input id="act-dur-input" type="number" min="1" inputmode="numeric" placeholder="t.ex. ${isWalk ? '30' : '10'}" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-base font-bold outline-none focus:border-blue-500 focus:bg-white" />
+            <div class="grid grid-cols-4 gap-1.5 mt-2">
+              ${(isWalk ? [15, 30, 45, 60] : [5, 10, 15, 20]).map(v => `<button type="button" data-set-min="${v}" class="py-1.5 rounded-xl bg-gray-100 text-gray-800 font-bold text-xs btn-press">${v} min</button>`).join('')}
+            </div>
+          </div>
+          ${isWalk ? `
+            <div>
+              <label for="walk-place-input" class="block text-xs font-bold text-gray-500 uppercase mb-1">Plats (valfritt)</label>
+              <input id="walk-place-input" type="text" placeholder="t.ex. Parken, runt sjön..." class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm outline-none focus:border-blue-500 focus:bg-white" />
+            </div>` : ''}
+          ${timeFieldBottomHtml()}
+          <button id="save-act-btn" type="button" class="w-full bg-blue-500 text-white font-bold py-3.5 rounded-2xl text-sm btn-press">Spara</button>`;
+
+        const durInput = document.getElementById('act-dur-input');
+        document.getElementById('sw-modal-toggle').addEventListener('click', swToggle);
+        document.getElementById('sw-modal-reset').addEventListener('click', swReset);
+        document.getElementById('sw-modal-use').addEventListener('click', () => {
+          const mins = Math.max(1, Math.round(getSwElapsedMs() / 60000));
+          durInput.value = String(mins);
+          showToast(`Fyllde i ${mins} min`);
+        });
+        modalBody.querySelectorAll('[data-set-min]').forEach(b => {
+          b.addEventListener('click', () => { durInput.value = b.dataset.setMin; });
+        });
+        document.getElementById('save-act-btn').addEventListener('click', () => {
+          const duration = parseInt(durInput.value || '0', 10);
+          if (!duration || duration <= 0) { showToast('Ange antal minuter'); return; }
+          const time = document.getElementById('log-time-input').value || getNowTimeStr();
+          if (isWalk) {
+            const place = document.getElementById('walk-place-input').value.trim();
+            addEvent({ type: 'walk', duration, place, time });
+            showToast(`Promenad sparad (${duration} min)`);
+          } else {
+            addEvent({ type: 'shower', duration, time });
+            showToast(`Dusch sparad (${duration} min)`);
+          }
+          closeModal();
+        });
+      }
+    }
+
+    // =========================================================================
+    // CALENDAR VIEW
+    // =========================================================================
+    document.getElementById('cal-prev-month').addEventListener('click', () => {
+      calViewMonth--;
+      if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+      renderCalendar();
+    });
+    document.getElementById('cal-next-month').addEventListener('click', () => {
+      calViewMonth++;
+      if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+      renderCalendar();
+    });
+    document.getElementById('cal-jump-today-btn').addEventListener('click', () => {
+      const now = new Date();
+      calViewYear = now.getFullYear();
+      calViewMonth = now.getMonth();
+      calSelectedDate = getTodayStr();
+      renderCalendar();
+    });
+    document.getElementById('cal-open-day-btn').addEventListener('click', () => {
+      selectedDate = calSelectedDate;
+      switchTab('today');
+    });
+
+    function renderCalendar() {
+      const months = ['Januari', 'Februari', 'Mars', 'April', 'Maj', 'Juni', 'Juli', 'Augusti', 'September', 'Oktober', 'November', 'December'];
+      document.getElementById('cal-month-title').textContent = `${months[calViewMonth]} ${calViewYear}`;
+
+      const firstDay = new Date(calViewYear, calViewMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      const todayStr = getTodayStr();
+
+      const cells = [];
+      for (let i = 0; i < startOffset; i++) cells.push(`<div></div>`);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const t = getDayTotals(ds);
+        const isSel = ds === calSelectedDate;
+        const isToday = ds === todayStr;
+        const dots = [];
+        if (t.kcal > 0) dots.push('<span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>');
+        if (t.weight !== null) dots.push('<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>');
+        if (t.sleep !== null) dots.push('<span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>');
+        if (t.rating !== null) dots.push('<span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>');
+
+        cells.push(`
+          <button type="button" onclick="selectCalDay('${ds}')" class="h-11 rounded-xl flex flex-col items-center justify-center gap-1 btn-press ${isSel ? 'bg-blue-500 text-white font-bold shadow-sm' : isToday ? 'bg-blue-50 text-blue-600 font-bold' : 'hover:bg-gray-100 text-gray-800 font-medium'}">
+            <span class="text-xs leading-none">${d}</span>
+            <div class="flex gap-0.5 h-1.5">${isSel ? '' : dots.slice(0, 3).join('')}</div>
+          </button>`);
+      }
+      document.getElementById('cal-grid').innerHTML = cells.join('');
+
+      const det = getDayTotals(calSelectedDate);
+      document.getElementById('cal-detail-date').textContent = formatDateFullSv(calSelectedDate);
+      const sumParts = [];
+      if (det.kcal > 0) sumParts.push(`${det.kcal} kcal`);
+      if (det.weight !== null) sumParts.push(`${det.weight} kg`);
+      if (det.sleep !== null) sumParts.push(formatSleepDuration(det.sleep));
+      if (det.rating !== null) sumParts.push(`Betyg ${det.rating}/10`);
+      document.getElementById('cal-detail-summary').textContent = sumParts.length ? sumParts.join(' · ') : 'Inga loggar denna dag.';
+
+      const evWrap = document.getElementById('cal-detail-events');
+      const dayEvents = state.days[calSelectedDate]?.events || [];
+      evWrap.innerHTML = dayEvents.map(ev => {
+        let label = '';
+        if (ev.type === 'food') label = `🍽️ ${ev.title || 'Måltid'} (${ev.kcal} kcal)`;
+        if (ev.type === 'weight') label = `⚖️ ${ev.weight} kg`;
+        if (ev.type === 'parking') label = `🅿️ ${ev.place || 'Parkering'}`;
+        if (ev.type === 'sleep') label = `😴 ${formatSleepDuration(ev.hours)}`;
+        if (ev.type === 'shower') label = `🚿 Dusch (${ev.duration} min)`;
+        if (ev.type === 'walk') label = `🚶 ${ev.place || 'Promenad'} (${ev.duration} min)`;
+        return `<div class="text-xs bg-gray-50 rounded-lg px-3 py-2 flex items-center justify-between gap-2"><span class="truncate font-medium text-gray-800">${escapeHtml(label)}${ev.time ? ' · ' + ev.time : ''}</span></div>`;
+      }).join('');
+    }
+
+    window.selectCalDay = function(ds) {
+      calSelectedDate = ds;
+      renderCalendar();
+    };
+
+    // =========================================================================
+    // FOOD DATABASE
+    // =========================================================================
+    document.getElementById('food-search').addEventListener('input', renderFoods);
+    document.getElementById('new-food-btn').addEventListener('click', () => openFoodEditor(null));
+    document.querySelectorAll('.food-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        foodFilterCat = btn.dataset.foodCat;
+        document.querySelectorAll('.food-cat-btn').forEach(b => {
+          const active = b.dataset.foodCat === foodFilterCat;
+          b.className = `food-cat-btn px-3 py-1.5 rounded-full text-xs font-bold shrink-0 ${active ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200'}`;
+        });
+        renderFoods();
+      });
+    });
+
+    function renderFoods() {
+      const q = document.getElementById('food-search').value.toLowerCase().trim();
+      const items = state.foods.filter(f =>
+        (foodFilterCat === 'Alla' || f.category === foodFilterCat) &&
+        (!q || f.name.toLowerCase().includes(q))
+      );
+      const wrap = document.getElementById('foods-list');
+      if (!items.length) {
+        wrap.innerHTML = `<div class="ios-card p-6 text-center text-xs text-gray-500">Inga livsmedel matchade.</div>`;
+        return;
+      }
+      wrap.innerHTML = items.map(f => `
+        <div class="ios-card p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-gray-900 truncate">${escapeHtml(f.name)}</div>
+            <div class="text-xs text-gray-500">${f.kcal} kcal · ${escapeHtml(f.category || 'Ingrediens')}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="quickLogFood('${f.id}')" class="bg-blue-50 text-blue-600 text-xs font-bold px-2.5 py-1.5 rounded-lg btn-press">Logga</button>
+            <button type="button" onclick="openFoodEditor('${f.id}')" class="bg-gray-100 text-gray-700 text-xs font-bold px-2.5 py-1.5 rounded-lg btn-press">Ändra</button>
+          </div>
+        </div>`).join('');
+    }
+
+    window.quickLogFood = function(id) {
+      const f = state.foods.find(x => x.id === id);
+      if (!f) return;
+      addEvent({ type: 'food', title: f.name, kcal: f.kcal, time: getNowTimeStr() });
+      showToast(`Loggade ${f.name} (${f.kcal} kcal)`);
+    };
+
+    window.openFoodEditor = function(id) {
+      const existing = id ? state.foods.find(f => f.id === id) : null;
+      openModalShell(existing ? 'Ändra livsmedel' : 'Nytt livsmedel', '🍎', 'bg-green-100');
+      modalBody.innerHTML = `
+        <div>
+          <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Namn</label>
+          <input id="fd-name" type="text" value="${escapeHtml(existing?.name || '')}" placeholder="t.ex. Kycklingfilé" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm font-bold outline-none focus:border-blue-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Kalorier (kcal)</label>
+            <input id="fd-kcal" type="number" inputmode="numeric" value="${existing?.kcal ?? ''}" placeholder="t.ex. 165" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm font-bold outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Kategori</label>
+            <select id="fd-cat" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm font-bold outline-none focus:border-blue-500">
+              <option value="Ingrediens" ${existing?.category === 'Ingrediens' ? 'selected' : ''}>Ingrediens</option>
+              <option value="Måltid" ${existing?.category === 'Måltid' ? 'selected' : ''}>Måltid</option>
+              <option value="Rätt" ${existing?.category === 'Rätt' ? 'selected' : ''}>Rätt</option>
+            </select>
+          </div>
+        </div>
+        <button id="fd-save-btn" type="button" class="w-full bg-blue-500 text-white font-bold py-3.5 rounded-2xl text-sm btn-press">Spara</button>
+        ${existing ? `<button id="fd-del-btn" type="button" class="w-full bg-red-50 text-red-600 font-bold py-2.5 rounded-2xl text-xs btn-press">Ta bort livsmedel</button>` : ''}`;
+
+      document.getElementById('fd-save-btn').addEventListener('click', () => {
+        const name = document.getElementById('fd-name').value.trim();
+        const kcal = parseInt(document.getElementById('fd-kcal').value || '0', 10);
+        const category = document.getElementById('fd-cat').value;
+        if (!name || kcal <= 0) { showToast('Ange namn och kcal'); return; }
+        if (existing) {
+          existing.name = name; existing.kcal = kcal; existing.category = category;
+        } else {
+          state.foods.unshift({ id: uid('food'), name, kcal, category });
+        }
+        saveState();
+        closeModal();
+        renderFoods();
+        showToast('Sparat!');
+      });
+      if (existing) {
+        document.getElementById('fd-del-btn').addEventListener('click', () => {
+          state.foods = state.foods.filter(x => x.id !== existing.id);
+          saveState();
+          closeModal();
+          renderFoods();
+          showToast('Borttagen');
+        });
+      }
+    };
+
+    // =========================================================================
+    // STATISTICS (Floating tooltips directly ABOVE tapped point/bar)
+    // =========================================================================
+    document.querySelectorAll('.stats-range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        statsRange = btn.dataset.range;
+        document.querySelectorAll('.stats-range-btn').forEach(b => {
+          const active = b.dataset.range === statsRange;
+          b.className = `stats-range-btn flex-1 py-1.5 text-xs font-bold rounded-lg ${active ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'}`;
+        });
+        renderStats();
+      });
+    });
+
+    document.querySelectorAll('[data-chart-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [key, mode] = btn.dataset.chartToggle.split(':');
+        chartTypes[key] = mode;
+        document.querySelectorAll(`[data-chart-toggle^="${key}:"]`).forEach(b => {
+          const active = b.dataset.chartToggle === `${key}:${mode}`;
+          b.className = `px-2.5 py-1 rounded-md ${active ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`;
+        });
+        renderStats();
+      });
+    });
+
+    document.getElementById('compare-metric-a').addEventListener('change', renderCompareChart);
+    document.getElementById('compare-metric-b').addEventListener('change', renderCompareChart);
+
+    window.showPointTip = function(containerId, xSvg, ySvg, viewW, viewH, text) {
+      const wrap = document.getElementById(containerId);
+      if (!wrap) return;
+      let tip = wrap.querySelector('.chart-float-tip');
+      if (!tip) {
+        tip = document.createElement('div');
+        tip.className = 'chart-float-tip absolute z-10 bg-gray-900 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shadow-lg pointer-events-none whitespace-nowrap';
+        tip.style.transform = 'translate(-50%, -115%)';
+        wrap.appendChild(tip);
+      }
+      const leftPct = Math.max(18, Math.min(82, (xSvg / viewW) * 100));
+      const topPct = Math.max(12, Math.min(88, (ySvg / viewH) * 100));
+      tip.textContent = text;
+      tip.style.left = `${leftPct}%`;
+      tip.style.top = `${topPct}%`;
+      tip.style.display = 'block';
+    };
+
+    function getFilteredDates() {
+      const keys = Object.keys(state.days).sort();
+      if (statsRange === 'all') return keys.length ? keys : [getTodayStr()];
+      const limit = Number(statsRange);
+      const out = [];
+      const today = new Date();
+      for (let i = limit - 1; i >= 0; i--) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+        out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+      }
+      return out;
+    }
+
+    function renderKcalChart(rows) {
+      const el = document.getElementById('chart-kcal');
+      const mode = chartTypes.kcal;
+
+      const series = rows.map(r => {
+        const histW = getWeightForDateHistorical(r.fullDate);
+        const trg = getCalorieTargets(histW);
+        return {
+          fullDate: r.fullDate,
+          label: r.label,
+          intake: r.kcal > 0 ? r.kcal : null,
+          maint: trg.maintenance,
+          target: trg.target
+        };
+      });
+
+      const validIntake = series.filter(s => s.intake !== null);
+      document.getElementById('stat-kcal-avg').textContent = validIntake.length
+        ? `Snitt: ${Math.round(validIntake.reduce((a, b) => a + b.intake, 0) / validIntake.length)} kcal`
+        : 'Snitt: —';
+
+      const allVals = [];
+      series.forEach(s => {
+        if (s.intake !== null) allVals.push(s.intake);
+        if (s.maint !== null) allVals.push(s.maint);
+        if (s.target !== null) allVals.push(s.target);
+      });
+
+      if (!allVals.length) {
+        el.innerHTML = `<div class="text-xs text-gray-400 text-center py-6">Ingen data i vald period ännu.</div>`;
+        return;
+      }
+
+      const w = 320, h = 150, padL = 38, padR = 12, padT = 16, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const rawMin = mode === 'bar' ? 0 : Math.min(...allVals);
+      const rawMax = Math.max(...allVals);
+      const min = rawMin === rawMax ? Math.max(0, rawMin - 200) : rawMin;
+      const max = rawMin === rawMax ? rawMax + 200 : rawMax;
+      const span = max - min || 1;
+
+      const xForIdx = idx => series.length === 1
+        ? padL + plotW / 2
+        : (mode === 'bar' ? padL + (idx + 0.5) * (plotW / series.length) : padL + (idx / (series.length - 1)) * plotW);
+      const yForVal = v => padT + (1 - (v - min) / span) * plotH;
+
+      const ticks = [min, min + span / 2, max];
+      const grid = ticks.map(t => {
+        const y = yForVal(t);
+        return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E5E5EA" stroke-width="1" />
+                <text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#8E8E93">${Math.round(t)}</text>`;
+      }).join('');
+
+      let primaryLayer = '';
+      if (mode === 'bar') {
+        const step = plotW / series.length;
+        const barW = Math.max(4, Math.min(24, step - 4));
+        primaryLayer = series.map((s, idx) => {
+          const val = s.intake || 0;
+          const x = padL + idx * step + (step - barW) / 2;
+          const y = yForVal(val);
+          const bh = Math.max(val > 0 ? 4 : 0, (padT + plotH) - y);
+          const tip = escapeHtml(`${s.fullDate}: ${s.intake !== null ? s.intake + ' kcal' : 'Ingen logg'}`).replace(/'/g, "\\'");
+          return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="#007AFF" opacity="${val > 0 ? '0.85' : '0.12'}" style="cursor:pointer" onclick="showPointTip('chart-kcal', ${(x + barW / 2).toFixed(1)}, ${y.toFixed(1)}, ${w}, ${h}, '${tip}')" />`;
+        }).join('');
+      } else {
+        const pts = series.map((s, idx) => s.intake !== null ? { x: xForIdx(idx), y: yForVal(s.intake), v: s.intake, d: s.fullDate } : null).filter(Boolean);
+        const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+        const dots = pts.map(p => {
+          const tip = escapeHtml(`${p.d}: ${p.v} kcal`).replace(/'/g, "\\'");
+          return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#007AFF" stroke="#fff" stroke-width="1.5" style="cursor:pointer" onclick="showPointTip('chart-kcal', ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${w}, ${h}, '${tip}')" />`;
+        }).join('');
+        primaryLayer = `${pts.length > 1 ? `<path d="${path}" fill="none" stroke="#007AFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}${dots}`;
+      }
+
+      // Historical Maintenance & Target lines (shown in BOTH line and bar modes, with individual dots per date)
+      function buildTargetSeries(key, color, labelName) {
+        const pts = series.map((s, idx) => s[key] !== null ? { x: xForIdx(idx), y: yForVal(s[key]), v: s[key], d: s.fullDate } : null).filter(Boolean);
+        if (!pts.length) return '';
+        const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+        const dots = pts.map(p => {
+          const tip = escapeHtml(`${p.d} (${labelName}): ${p.v} kcal`).replace(/'/g, "\\'");
+          return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="${color}" stroke="#fff" stroke-width="1.2" style="cursor:pointer" onclick="showPointTip('chart-kcal', ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${w}, ${h}, '${tip}')" />`;
+        }).join('');
+        return `${pts.length > 1 ? `<path d="${path}" fill="none" stroke="${color}" stroke-width="1.8" stroke-dasharray="5,4" />` : ''}${dots}`;
+      }
+
+      const maintLayer = buildTargetSeries('maint', '#FF9500', 'Behålla');
+      const targetLayer = buildTargetSeries('target', '#34C759', 'Mål');
+
+      const xLabels = series.filter((_, i) => series.length <= 7 || i === 0 || i === series.length - 1 || i % Math.ceil(series.length / 5) === 0)
+        .map(s => {
+          const i = series.indexOf(s);
+          return `<text x="${xForIdx(i).toFixed(1)}" y="${h - 5}" text-anchor="middle" font-size="9" fill="#8E8E93">${s.label}</text>`;
+        }).join('');
+
+      el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-auto">${grid}${primaryLayer}${maintLayer}${targetLayer}${xLabels}</svg>`;
+    }
+
+    function renderBarSvg(containerId, items, color, unit = '') {
+      const el = document.getElementById(containerId);
+      const valid = items.filter(i => i.val !== null && i.val > 0);
+      if (!valid.length) {
+        el.innerHTML = `<div class="text-xs text-gray-400 text-center py-6">Ingen data i vald period ännu.</div>`;
+        return;
+      }
+      const max = Math.max(...items.map(i => i.val || 0), 1);
+      const w = 320, h = 140, padL = 36, padR = 8, padT = 16, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const ticks = [0, max / 2, max];
+      const grid = ticks.map(t => {
+        const y = padT + plotH - (t / max) * plotH;
+        const lbl = Number.isInteger(t) ? t : t.toFixed(1);
+        return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E5E5EA" stroke-width="1" />
+                <text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#8E8E93">${lbl}</text>`;
+      }).join('');
+
+      const step = plotW / items.length;
+      const barW = Math.max(4, Math.min(26, step - 4));
+      const bars = items.map((it, idx) => {
+        const val = it.val || 0;
+        const bh = Math.max(val > 0 ? 4 : 0, (val / max) * plotH);
+        const x = padL + idx * step + (step - barW) / 2;
+        const y = padT + plotH - bh;
+        const showLbl = items.length <= 10 || idx % Math.ceil(items.length / 6) === 0;
+        const tip = escapeHtml(`${it.fullDate}: ${it.val ?? '—'}${unit}`).replace(/'/g, "\\'");
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${color}" opacity="${val > 0 ? '0.9' : '0.15'}" style="cursor:pointer" onclick="showPointTip('${containerId}', ${(x + barW / 2).toFixed(1)}, ${y.toFixed(1)}, ${w}, ${h}, '${tip}')" />
+                ${showLbl ? `<text x="${(x + barW / 2).toFixed(1)}" y="${h - 5}" text-anchor="middle" font-size="9" fill="#8E8E93">${it.label}</text>` : ''}`;
+      }).join('');
+      el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-auto">${grid}${bars}</svg>`;
+    }
+
+    function renderLineSvg(containerId, items, color, unit = '') {
+      const el = document.getElementById(containerId);
+      const valid = items.filter(i => i.val !== null);
+      if (!valid.length) {
+        el.innerHTML = `<div class="text-xs text-gray-400 text-center py-6">Ingen data i vald period ännu.</div>`;
+        return;
+      }
+      const w = 320, h = 140, padL = 38, padR = 12, padT = 16, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const allVals = valid.map(v => v.val);
+      const rawMin = Math.min(...allVals), rawMax = Math.max(...allVals);
+      const min = rawMin === rawMax ? Math.max(0, rawMin - 2) : rawMin;
+      const max = rawMin === rawMax ? rawMax + 2 : rawMax;
+      const span = max - min || 1;
+
+      const ticks = [min, min + span / 2, max];
+      const grid = ticks.map(t => {
+        const y = padT + (1 - (t - min) / span) * plotH;
+        const lbl = max >= 100 ? Math.round(t) : t.toFixed(1);
+        return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E5E5EA" stroke-width="1" />
+                <text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#8E8E93">${lbl}</text>`;
+      }).join('');
+
+      const pts = [];
+      items.forEach((it, idx) => {
+        if (it.val === null) return;
+        const x = items.length === 1 ? padL + plotW / 2 : padL + (idx / (items.length - 1)) * plotW;
+        const y = padT + (1 - (it.val - min) / span) * plotH;
+        pts.push({ x, y, label: it.label, fullDate: it.fullDate, val: it.val });
+      });
+
+      const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const circles = pts.map(p => {
+        const tip = escapeHtml(`${p.fullDate}: ${p.val}${unit}`).replace(/'/g, "\\'");
+        return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${color}" stroke="#FFFFFF" stroke-width="1.5" style="cursor:pointer" onclick="showPointTip('${containerId}', ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${w}, ${h}, '${tip}')" />`;
+      }).join('');
+      const labels = pts.filter((_, i) => pts.length <= 6 || i === 0 || i === pts.length - 1 || i % Math.ceil(pts.length / 5) === 0)
+        .map(p => `<text x="${p.x.toFixed(1)}" y="${h - 5}" text-anchor="middle" font-size="9" fill="#8E8E93">${p.label}</text>`).join('');
+
+      el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-auto">${grid}${pts.length > 1 ? `<path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}${circles}${labels}</svg>`;
+    }
+
+    function renderCompareChart() {
+      const mA = document.getElementById('compare-metric-a').value;
+      const mB = document.getElementById('compare-metric-b').value;
+      const dates = getFilteredDates();
+      const el = document.getElementById('chart-compare');
+      const labelsMap = {
+        sleep: 'Sömn (h)', walk: 'Promenad (min)', kcal: 'Kalorier',
+        rating: 'Betyg', weight: 'Vikt (kg)', shower: 'Dusch (min)'
+      };
+      const rows = dates.map(d => ({ fullDate: d, label: d.slice(8, 10) + '/' + d.slice(5, 7), ...getDayTotals(d) }));
+      const valsA = rows.map(r => r[mA]).filter(v => v !== null && v > 0);
+      const valsB = rows.map(r => r[mB]).filter(v => v !== null && v > 0);
+      if (!valsA.length && !valsB.length) {
+        el.innerHTML = `<div class="text-xs text-gray-400 text-center py-6">Ingen data att jämföra ännu.</div>`;
+        return;
+      }
+      const w = 320, h = 135, padL = 16, padR = 16, padT = 18, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      function norm(key, vals) {
+        if (!vals.length) return [];
+        const min = Math.min(...vals), max = Math.max(...vals), span = max - min || 1;
+        return rows.map((r, i) => {
+          const v = r[key];
+          if (v === null || v === undefined || (key !== 'rating' && key !== 'weight' && v === 0)) return null;
+          return {
+            x: rows.length === 1 ? padL + plotW / 2 : padL + (i / (rows.length - 1)) * plotW,
+            y: padT + (1 - (v - min) / span) * plotH,
+            v, label: r.label, fullDate: r.fullDate
+          };
+        }).filter(Boolean);
+      }
+      const ptsA = norm(mA, valsA), ptsB = norm(mB, valsB);
+      const pathA = ptsA.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const pathB = ptsB.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const dotsA = ptsA.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#007AFF" stroke="#fff" stroke-width="1" style="cursor:pointer" onclick="showPointTip('chart-compare', ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${w}, ${h}, '${escapeHtml(p.fullDate + ' · ' + labelsMap[mA] + ': ' + p.v)}')" />`).join('');
+      const dotsB = ptsB.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#AF52DE" stroke="#fff" stroke-width="1" style="cursor:pointer" onclick="showPointTip('chart-compare', ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${w}, ${h}, '${escapeHtml(p.fullDate + ' · ' + labelsMap[mB] + ': ' + p.v)}')" />`).join('');
+      const xLabels = rows.filter((_, i) => rows.length <= 6 || i === 0 || i === rows.length - 1 || i % Math.ceil(rows.length / 5) === 0)
+        .map(r => {
+          const i = rows.indexOf(r);
+          const x = rows.length === 1 ? padL + plotW / 2 : padL + (i / (rows.length - 1)) * plotW;
+          return `<text x="${x.toFixed(1)}" y="${h - 5}" text-anchor="middle" font-size="9" fill="#8E8E93">${r.label}</text>`;
+        }).join('');
+
+      el.innerHTML = `
+        <div class="flex items-center gap-3 text-[10px] font-bold mb-1">
+          <span class="text-blue-600">● ${labelsMap[mA]}</span>
+          <span class="text-purple-600">● ${labelsMap[mB]}</span>
+        </div>
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto">
+          <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#F2F2F7" stroke-width="1" />
+          <line x1="${padL}" y1="${padT + plotH / 2}" x2="${w - padR}" y2="${padT + plotH / 2}" stroke="#F2F2F7" stroke-width="1" />
+          <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#E5E5EA" stroke-width="1" />
+          ${ptsA.length > 1 ? `<path d="${pathA}" fill="none" stroke="#007AFF" stroke-width="2.2" stroke-linecap="round" />` : ''}
+          ${ptsB.length > 1 ? `<path d="${pathB}" fill="none" stroke="#AF52DE" stroke-width="2.2" stroke-linecap="round" />` : ''}
+          ${dotsA}${dotsB}${xLabels}
+        </svg>`;
+    }
+
+    function renderStats() {
+      const dates = getFilteredDates();
+      const rows = dates.map(d => ({ fullDate: d, label: d.slice(8, 10) + '/' + d.slice(5, 7), ...getDayTotals(d) }));
+
+      renderKcalChart(rows);
+
+      const wItems = rows.map(r => ({ fullDate: r.fullDate, label: r.label, val: r.weight }));
+      const wValid = wItems.filter(i => i.val !== null);
+      if (wValid.length >= 2) {
+        const diff = wValid[wValid.length - 1].val - wValid[0].val;
+        const avgPerLog = diff / (wValid.length - 1);
+        const sign = avgPerLog > 0 ? '+' : '';
+        document.getElementById('stat-weight-avgchange').textContent = `Genomsnittlig viktförändring: ${sign}${avgPerLog.toFixed(2)} kg / logg`;
+      } else {
+        document.getElementById('stat-weight-avgchange').textContent = 'Genomsnittlig viktförändring: —';
+      }
+      chartTypes.weight === 'line' ? renderLineSvg('chart-weight', wItems, '#007AFF', ' kg') : renderBarSvg('chart-weight', wItems, '#007AFF', ' kg');
+
+      const rItems = rows.map(r => ({ fullDate: r.fullDate, label: r.label, val: r.rating }));
+      const rValid = rItems.filter(i => i.val !== null);
+      document.getElementById('stat-rating-avg').textContent = rValid.length ? `Snitt: ${(rValid.reduce((a, b) => a + b.val, 0) / rValid.length).toFixed(1)}/10` : 'Snitt: —';
+      chartTypes.rating === 'line' ? renderLineSvg('chart-rating', rItems, '#AF52DE', '/10') : renderBarSvg('chart-rating', rItems, '#AF52DE', '/10');
+
+      const sItems = rows.map(r => ({ fullDate: r.fullDate, label: r.label, val: r.sleep }));
+      const sValid = sItems.filter(i => i.val !== null);
+      document.getElementById('stat-sleep-avg').textContent = sValid.length ? `Snitt: ${formatSleepDuration(sValid.reduce((a, b) => a + b.val, 0) / sValid.length)}` : 'Snitt: —';
+      chartTypes.sleep === 'line' ? renderLineSvg('chart-sleep', sItems, '#5856D6', ' h') : renderBarSvg('chart-sleep', sItems, '#5856D6', ' h');
+
+      renderCompareChart();
+    }
+
+    // =========================================================================
+    // STANDALONE NOTES
+    // =========================================================================
+    document.getElementById('notes-search').addEventListener('input', renderNotes);
+    document.getElementById('new-note-btn').addEventListener('click', () => openNoteEditor(null));
+
+    function renderNotes() {
+      const q = document.getElementById('notes-search').value.toLowerCase().trim();
+      const items = [...state.notes]
+        .filter(n => !q || (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q))
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updatedAt || 0) - (a.updatedAt || 0));
+
+      const wrap = document.getElementById('notes-list');
+      if (!items.length) {
+        wrap.innerHTML = `<div class="ios-card p-6 text-center text-xs text-gray-500">Inga anteckningar ännu. Tryck på "+ Ny anteckning".</div>`;
+        return;
+      }
+      wrap.innerHTML = items.map(n => {
+        const doneCount = (n.checklist || []).filter(c => c.done).length;
+        const totCount = (n.checklist || []).length;
+        return `
+          <button type="button" onclick="openNoteEditor('${n.id}')" class="ios-card p-4 w-full text-left space-y-1 btn-press">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold text-gray-900 truncate">${n.pinned ? '📌 ' : ''}${escapeHtml(n.title || 'Namnlös anteckning')}</div>
+              ${totCount ? `<span class="text-[10px] font-bold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full shrink-0">${doneCount}/${totCount}</span>` : ''}
+            </div>
+            ${n.body ? `<div class="text-xs text-gray-500 line-clamp-2">${escapeHtml(n.body)}</div>` : ''}
+          </button>`;
+      }).join('');
+    }
+
+    window.openNoteEditor = function(id) {
+      const existing = id ? state.notes.find(n => n.id === id) : null;
+      let pinned = existing ? !!existing.pinned : false;
+      let checklist = existing && Array.isArray(existing.checklist) ? existing.checklist.map(c => ({ ...c })) : [];
+
+      openModalShell(existing ? 'Redigera anteckning' : 'Ny anteckning', '📝', 'bg-yellow-100');
+
+      function drawEditor() {
+        modalBody.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" id="note-pin-btn" class="text-xs font-bold px-3 py-1.5 rounded-full btn-press ${pinned ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-600'}">${pinned ? '📌 Nålad' : 'Nåla fast'}</button>
+            ${existing ? `<button type="button" id="note-del-btn" class="text-xs font-bold text-red-500 px-3 py-1.5 rounded-full bg-red-50 btn-press">Ta bort</button>` : ''}
+          </div>
+          <input id="note-title-input" type="text" value="${escapeHtml(existing?.title || '')}" placeholder="Rubrik" class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-base font-bold outline-none focus:border-blue-500 focus:bg-white" />
+          <textarea id="note-body-input" rows="4" placeholder="Skriv din anteckning här..." class="w-full rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm outline-none focus:border-blue-500 focus:bg-white resize-none">${escapeHtml(existing?.body || '')}</textarea>
+          <div class="space-y-2">
+            <div class="text-[11px] font-bold uppercase text-gray-400">Checklista</div>
+            <div class="space-y-1.5">
+              ${checklist.map((c, idx) => `
+                <div class="flex items-center gap-2 bg-gray-50 rounded-xl px-2.5 py-1.5">
+                  <input type="checkbox" ${c.done ? 'checked' : ''} data-cl-chk="${idx}" class="w-4 h-4 accent-blue-500" />
+                  <span class="flex-1 text-xs ${c.done ? 'line-through text-gray-400' : 'text-gray-800'}">${escapeHtml(c.text)}</span>
+                  <button type="button" data-cl-del="${idx}" class="text-red-400 text-xs font-bold px-1">✕</button>
+                </div>`).join('')}
+            </div>
+            <div class="flex gap-2">
+              <input id="note-cl-new" type="text" placeholder="Lägg till punkt..." class="flex-1 rounded-xl bg-gray-50 border border-gray-200 px-3 py-2 text-xs outline-none focus:border-blue-500" />
+              <button type="button" id="note-cl-add" class="bg-gray-900 text-white text-xs font-bold px-3 rounded-xl btn-press">Lägg till</button>
+            </div>
+          </div>
+          <button id="note-save-btn" type="button" class="w-full bg-blue-500 text-white font-bold py-3.5 rounded-2xl text-sm btn-press">Spara anteckning</button>`;
+
+        document.getElementById('note-pin-btn').addEventListener('click', () => {
+          const t = document.getElementById('note-title-input').value;
+          const b = document.getElementById('note-body-input').value;
+          pinned = !pinned;
+          drawEditor();
+          document.getElementById('note-title-input').value = t;
+          document.getElementById('note-body-input').value = b;
+        });
+        if (existing) {
+          document.getElementById('note-del-btn').addEventListener('click', () => {
+            state.notes = state.notes.filter(n => n.id !== existing.id);
+            saveState();
+            closeModal();
+            renderNotes();
+            showToast('Anteckning borttagen');
+          });
+        }
+        modalBody.querySelectorAll('[data-cl-chk]').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const t = document.getElementById('note-title-input').value;
+            const b = document.getElementById('note-body-input').value;
+            checklist[Number(chk.dataset.clChk)].done = chk.checked;
+            drawEditor();
+            document.getElementById('note-title-input').value = t;
+            document.getElementById('note-body-input').value = b;
+          });
+        });
+        modalBody.querySelectorAll('[data-cl-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = document.getElementById('note-title-input').value;
+            const b = document.getElementById('note-body-input').value;
+            checklist.splice(Number(btn.dataset.clDel), 1);
+            drawEditor();
+            document.getElementById('note-title-input').value = t;
+            document.getElementById('note-body-input').value = b;
+          });
+        });
+        document.getElementById('note-cl-add').addEventListener('click', () => {
+          const inp = document.getElementById('note-cl-new');
+          const txt = inp.value.trim();
+          if (!txt) return;
+          const t = document.getElementById('note-title-input').value;
+          const b = document.getElementById('note-body-input').value;
+          checklist.push({ text: txt, done: false });
+          drawEditor();
+          document.getElementById('note-title-input').value = t;
+          document.getElementById('note-body-input').value = b;
+        });
+        document.getElementById('note-save-btn').addEventListener('click', () => {
+          const title = document.getElementById('note-title-input').value.trim();
+          const body = document.getElementById('note-body-input').value.trim();
+          if (existing) {
+            existing.title = title;
+            existing.body = body;
+            existing.pinned = pinned;
+            existing.checklist = checklist;
+            existing.updatedAt = Date.now();
+          } else {
+            state.notes.unshift({ id: uid('note'), title, body, pinned, checklist, updatedAt: Date.now() });
+          }
+          saveState();
+          closeModal();
+          renderNotes();
+          showToast('Anteckning sparad!');
+        });
+      }
+      drawEditor();
+    };
+
+    // =========================================================================
+    // SETTINGS, CSV EXPORT & JSON BACKUP (MER)
+    // =========================================================================
+    const maintInput = document.getElementById('setting-maint-factor');
+    const deficitInput = document.getElementById('setting-deficit');
+
+    function renderSettings() {
+      maintInput.value = state.settings?.maintFactor ?? 30;
+      deficitInput.value = state.settings?.deficit ?? 500;
+      const w = getLatestLoggedWeight();
+      const trg = getCalorieTargets(w);
+      const el = document.getElementById('settings-kcal-preview');
+      if (w === null) {
+        el.innerHTML = `<span class="text-gray-500">Logga din vikt för att se beräkningen automatiskt.</span>`;
+      } else {
+        el.innerHTML = `
+          <div><div class="text-[10px] font-bold text-orange-600 uppercase">Behålla vikt (${w} kg)</div><div class="text-sm font-extrabold">${trg.maintenance} kcal</div></div>
+          <div class="text-right"><div class="text-[10px] font-bold text-emerald-600 uppercase">Ditt mål</div><div class="text-sm font-extrabold">${trg.target} kcal</div></div>`;
+      }
+    }
+
+    function onSettingsChange() {
+      state.settings = {
+        maintFactor: Number(maintInput.value) > 0 ? Number(maintInput.value) : 30,
+        deficit: isNaN(Number(deficitInput.value)) ? 500 : Number(deficitInput.value)
+      };
+      saveState();
+      renderSettings();
+    }
+    maintInput.addEventListener('input', onSettingsChange);
+    deficitInput.addEventListener('input', onSettingsChange);
+
+    document.getElementById('export-csv-btn').addEventListener('click', () => {
+      const dates = Object.keys(state.days).sort();
+      const header = ['Datum', 'Kalorier', 'Behålla vikt (kcal)', 'Mål (kcal)', 'Vikt (kg)', 'Sömn (tim)', 'Promenad (min)', 'Dusch (min)', 'Betyg (1-10)'];
+      const lines = [header.join(';')];
+      for (const d of dates) {
+        const t = getDayTotals(d);
+        const histW = getWeightForDateHistorical(d);
+        const trg = getCalorieTargets(histW);
+        lines.push([d, t.kcal || 0, trg.maintenance ?? '', trg.target ?? '', t.weight ?? '', t.sleep ?? '', t.walk || 0, t.shower || 0, t.rating ?? ''].join(';'));
+      }
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `min-dag-statistik-${getTodayStr()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('CSV exporterad!');
+    });
+
+    document.getElementById('export-json-btn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `min-dag-backup-${getTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Backup exporterad!');
+    });
+
+    document.getElementById('import-json-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(String(reader.result));
+          state = {
+            days: imported.days || {},
+            foods: Array.isArray(imported.foods) ? imported.foods : DEFAULT_FOODS.map(f => ({ ...f })),
+            notes: Array.isArray(imported.notes) ? imported.notes : [],
+            settings: {
+              maintFactor: Number(imported.settings?.maintFactor) > 0 ? Number(imported.settings.maintFactor) : 30,
+              deficit: typeof imported.settings?.deficit === 'number' ? imported.settings.deficit : 500
+            }
+          };
+          saveState();
+          renderSettings();
+          renderToday();
+          showToast('Backup importerad!');
+        } catch {
+          showToast('Ogiltig backup-fil');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    const confirmModal = document.getElementById('confirm-modal');
+    document.getElementById('clear-data-btn').addEventListener('click', () => {
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    });
+    document.getElementById('confirm-clear-no').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+    });
+    document.getElementById('confirm-clear-yes').addEventListener('click', () => {
+      state = {
+        days: {},
+        foods: DEFAULT_FOODS.map(f => ({ ...f })),
+        notes: [],
+        settings: { maintFactor: 30, deficit: 500 }
+      };
+      saveState();
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+      renderSettings();
+      renderToday();
+      showToast('All data rensad');
+    });
+
+    // Initial render
+    renderToday();
+  </script>
+</body>
+</html>
